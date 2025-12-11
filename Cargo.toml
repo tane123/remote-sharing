@@ -1,0 +1,16 @@
+[package]
+name = "remote-sharing"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+core-graphics = "0.24.0"
+scrap = "0.5.0"
+serde_json = "1.0.135"
+tokio = { version = "1.43.0", features = ["sync"] }
+websocket = "0.27.1"
+
+[workspace]
+members = [
+    "./lib/libdisplay",
+]

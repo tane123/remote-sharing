@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Player</title>
+    <style>
+        body {
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #000;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="videoCanvas"></canvas>
+    <script>
+        const ws = new WebSocket('ws://localhost:2794');
+        const canvas = document.getElementById('videoCanvas');
+        const ctx = canvas.getContext('2d');
+const offscreenCanvas = document.createElement('canvas');
+const offscreenCtx = offscreenCanvas.getContext('2d');
+
+ws.onmessage = async (event) => {
+    if (typeof event.data === 'string') {
+        try {
+            const setup = JSON.parse(event.data);
+            if (setup.type === 'setup') {
+                width = setup.width;
+                height = setup.height;
+                canvas.width = width;
+                canvas.height = height;
+                offscreenCanvas.width = width;
+                offscreenCanvas.height = height;
+                console.log(`Canvas size set to ${width}x${height}`);
+            }
+        } catch (e) {
+            console.error('Failed to parse setup message:', e);
+        }
+        return;
+    }
+
+    try {
+        const arrayBuffer = await event.data.arrayBuffer();
+        const imageData = new Uint8ClampedArray(arrayBuffer);
+
+        if (imageData.length !== width * height * 4) {
+            console.error('Incorrect frame size:', imageData.length, 'expected:', width * height * 4);
+            return;
+        }
+
+        const frame = new ImageData(imageData, width, height);
+
+        // Draw on the offscreen canvas first
+        offscreenCtx.putImageData(frame, 0, 0);
+        // Copy the offscreen canvas to the visible canvas
+        ctx.drawImage(offscreenCanvas, 0, 0);
+    } catch (e) {
+        console.error('Error processing frame:', e);
+    }
+};
+        ws.onerror = (error) => {
+            console.error('WebSocket Error:', error);
+        };
+
+        ws.onclose = () => {
+            console.log('WebSocket connection closed');
+        };
+
+        ws.onopen = () => {
+            console.log('WebSocket connected');
+        };
+    </script>
+</body>
+</html>
